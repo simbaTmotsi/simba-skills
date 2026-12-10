@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.2.1 (2026-12-10)
+
+- **report-skill-failure** no longer contacts GitHub. It stopped fetching upstream files and posting through `gh`: it writes the draft, and you check for duplicates and post it yourself. This follows the directory rule against pulling instructions from external sources.
+- **lint-project-skills**: confirm the upstream URL before cloning it for drift checks, and treat the clone as data only.
+
 ## 0.2.0 (2026-11-14)
 
 - **Layout:** the plugin now lives in `plugin/`, so the folder submitted to the Claude plugin directory holds only skills, docs and the manifest. Repo tooling stays at the root.

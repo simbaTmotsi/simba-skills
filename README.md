@@ -30,7 +30,7 @@ There are two kinds of skill:
 |---|---|---|
 | `production-safe-loops` | Before running tests, repro loops, migrations or imports, checks what they will actually write to, and refuses if that's your live database or site. | Automatic |
 | `lint-project-skills` | Finds skills that silently never load, risky skills that the agent could trigger by itself, and copied skills that have gone out of date. | Automatic |
-| `report-skill-failure` | When one of [Matt Pocock's skills](https://github.com/mattpocock/skills) misbehaves, drafts a bug report in the format that repo accepts. Never posts without your yes. | Automatic |
+| `report-skill-failure` | When one of [Matt Pocock's skills](https://github.com/mattpocock/skills) misbehaves, drafts a bug report in the format that repo accepts, for you to post yourself. | Automatic |
 | `safe-deploy` | Deploys to production step by step: checks, shows you the plan, backs up the database, deploys, verifies, and writes down how to roll back. | You type it |
 | `server-maintenance` | Sets up nightly database backups (with a restore test), disk-space alerts, Docker cleanup, and a security review for your server. | You type it |
 | `audit-claude-settings` | Scans your Claude Code permission settings for passwords, tokens and risky rules that piled up, and removes the ones you approve. | You type it |
@@ -88,7 +88,7 @@ simba-skills has no server and collects nothing. Everything runs on your machine
 **Sends off your machine (only when you set it up or approve it)**
 
 - **Alerts to a notification service you choose.** `server-maintenance` can send short alerts (disk nearly full, backup failed) to an [ntfy](https://ntfy.sh)-compatible URL, only if you set `NTFY_URL`. An alert contains the server's hostname plus either its disk usage and the names of its largest container logs, or the names of the database containers whose backup failed. Never database contents.
-- **GitHub issues.** `report-skill-failure` posts a redacted bug report to `github.com/mattpocock/skills` through your own GitHub CLI login, only after you explicitly say yes.
+- **GitHub issues.** `report-skill-failure` never contacts GitHub. You post its redacted draft yourself.
 
 Nothing else leaves your machine. No analytics, no telemetry. Full details: [Privacy policy](./PRIVACY.md).
 

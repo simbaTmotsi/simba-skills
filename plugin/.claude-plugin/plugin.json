@@ -1,6 +1,6 @@
 {
   "name": "simba-skills",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Agent skills for running self-hosted production safely: production-safe feedback loops, safe deploys, server maintenance, and hygiene for Claude Code settings and skills.",
   "author": {
     "name": "simbaTmotsi",

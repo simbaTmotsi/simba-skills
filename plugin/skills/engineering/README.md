@@ -14,4 +14,4 @@ Model- or user-reachable (rich trigger phrasing so the model can reach for them)
 
 - **[production-safe-loops](./production-safe-loops/SKILL.md)**: Check what a test suite, repro loop, migration or import will actually write to, and refuse to run it against production.
 - **[lint-project-skills](./lint-project-skills/SKILL.md)**: Find skills and subagents that never load, risky skills missing a manual-only guard, drifted copies of upstream skills, and name collisions.
-- **[report-skill-failure](./report-skill-failure/SKILL.md)**: Draft a compliant bug report for mattpocock/skills when one of its skills misbehaves in a real session. Never posts without your yes.
+- **[report-skill-failure](./report-skill-failure/SKILL.md)**: Draft a compliant bug report for mattpocock/skills when one of its skills misbehaves in a real session. You post it yourself.

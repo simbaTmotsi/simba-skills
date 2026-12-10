@@ -15,7 +15,7 @@ simba-skills has no server, no accounts, no analytics and no telemetry. The main
 ## What can leave your machine, and only when you set it up or approve it
 
 - **Alerts to a notification service you choose.** If you set `NTFY_URL`, `server-maintenance` sends short alerts to that address: the server's hostname plus either its disk usage and the names of its largest container logs, or the names of database containers whose backup failed. Never database contents. The service you choose handles that data under its own policy.
-- **GitHub issues.** `report-skill-failure` can post a redacted bug report to github.com/mattpocock/skills through your own GitHub CLI login, and only after you explicitly approve that specific report. GitHub's privacy policy applies to what is posted.
+- **GitHub issues.** `report-skill-failure` never contacts GitHub. If you post its redacted draft to github.com/mattpocock/skills yourself, GitHub's privacy policy applies to what you post.
 
 Nothing else is sent anywhere by these skills.
 
