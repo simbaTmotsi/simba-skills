@@ -1,5 +1,9 @@
 # Changelog
 
+## 0.3.5 (2026-12-21)
+
+- Version number only. Same content as 0.3.1; versions 0.3.2 to 0.3.4 were test builds for the plugin directory's checks and were never released.
+
 ## 0.3.1 (2026-12-21)
 
 Wording changes for the plugin directory's automatic policy check. No skill contacts a network or asks you to install anything.
