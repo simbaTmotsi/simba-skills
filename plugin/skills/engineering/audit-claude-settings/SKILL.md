@@ -20,20 +20,28 @@ Ask which of these to audit; default to all that exist. Managed (enterprise) set
 
 Each file may hold `permissions.allow`, `permissions.ask`, `permissions.deny` and `permissions.additionalDirectories`. Audit all four.
 
-## Helper script
+## Tools
 
-The scanner ships as Markdown at [scripts/scan_settings.py.md](scripts/scan_settings.py.md), because the plugin directory does not accept executable files. Before step 2, extract it from this skill's folder into a directory only the user can write (never `/tmp`). Extract with `awk`, which copies exactly the lines between the two fence lines; never retype the code.
+Everything below is done with `jq` and `sed`, one ordinary command at a time. Check `jq --version` first. If `jq` is missing, ask the user to install it (their package manager's `jq` package) before going on. Without it you may still list rules with `grep -n '"' <file>` piped through the mask below, but do not edit the file: removal waits for `jq`.
+
+**The mask.** Every command that prints rule text ends with this `sed` filter (one command, split over lines for reading). It replaces each secret-shaped value with `<masked>`, using the patterns described in [CATEGORIES.md](CATEGORIES.md):
 
 ```bash
-d=~/.cache/simba-skills/audit-claude-settings; mkdir -p "$d" && chmod 700 "$d"
-awk '/^````/{f=!f; next} f' scripts/scan_settings.py.md > "$d/scan_settings.py"
+sed -E -e 's/([A-Za-z0-9_]*(PASSWORD|PASSWD|PWD|TOKEN|SECRET|API_?KEY|ACCESS_?KEY|password|passwd|token|secret|api_?key|access_?key)[A-Za-z0-9_]*[[:space:]]*=[[:space:]]*[\"]*)[^[:space:]"]+/\1<masked>/g' \
+  -e 's/(--(password|passwd|token|api-key|apikey|secret)[= ][\"]*)[^[:space:]"]+/\1<masked>/g' \
+  -e 's/((mysql|mariadb|mysqldump)[^|;&]*[[:space:]]-p)[^[:space:]"]+/\1<masked>/g' \
+  -e 's/(([Aa]uthorization:[[:space:]]*([Bb]earer|[Bb]asic|[Tt]oken)|[Xx]-[Aa]pi-[Kk]ey:|[Pp]rivate-[Tt]oken:)[[:space:]]*)[^[:space:]"]+/\1<masked>/g' \
+  -e 's/([[:space:]]-u[[:space:]]+[\"]*[^:[:space:]"]+:)[^[:space:]"@]+/\1<masked>/g' \
+  -e 's#([a-z][a-z0-9+.-]*://[^:/[:space:]@"]+:)[^@[:space:]"]+@#\1<masked>@#g' \
+  -e 's/(ghp_|gho_|ghs_|github_pat_|glpat-|sk-|xox[abpr]-|AKIA)[A-Za-z0-9_-]{8,}/\1<masked>/g' \
+  -e 's#([=:][[:space:]]*[\"]*)[A-Za-z0-9+_-][A-Za-z0-9+/_-]{19,}=*#\1<masked>#g'
 ```
 
-It needs only the Python standard library. Below, `$d` is that directory.
+Below, `| <mask>` means "pipe through that exact command". The mask stops at whitespace, so a single-quoted value with a space in it (`PASSWORD='two words'`) is only partly masked: if text that looks like the rest of a value follows `<masked>`, treat that whole rule as a secret and describe it instead of quoting it.
 
 ## Rules for handling secrets
 
-- **Never `cat`, `Read` or otherwise print a settings file whole.** That copies every secret into the transcript. Use the scanner, which masks values.
+- **Never `cat`, `Read` or otherwise print a settings file whole,** and never print rule text without the mask. That copies every secret into the transcript.
 - When you quote a rule, quote the masked form. Never echo a secret back, even to confirm it.
 - Removal is by rule id (for example `allow:117`), so you never need to type the secret.
 
@@ -42,8 +50,15 @@ It needs only the Python standard library. Below, `$d` is that directory.
 1. **Back up.** For each file in scope, copy it beside itself with a timestamp, keeping permissions:
    `cp -p settings.json settings.json.bak-$(date +%Y%m%d-%H%M%S)`
    Tell the user where the backups are. The backups contain the same secrets, so they get deleted (or kept off any shared disk) once the user is happy.
-2. **Scan.** Run `python3 "$d/scan_settings.py" scan <file>...`. It prints a categorised report: see [CATEGORIES.md](CATEGORIES.md) for what each category means and how it is detected.
-3. **Review the hits yourself.** The scanner is pattern-based. Drop obvious false positives (a rule that mentions `token` as a word, not a value) and add anything it missed that you can see in the masked output. Say which you changed and why.
+2. **List.** For each file, print the counts, then every rule with its id, masked:
+   `jq '.permissions | map_values(length)' <file>`
+   `jq -r '.permissions // {} | to_entries[] | select(.value | type == "array") | .key as $k | .value | to_entries[] | "\($k):\(.key)  \(.value | tostring | gsub("\n"; "\\n"))"' <file> | <mask>`
+   Ids are `<list>:<index>`, for example `allow:117` or `additionalDirectories:0`. If `jq` reports invalid JSON, say so and stop for that file.
+3. **Classify.** Read the masked list and sort each rule into the categories in [CATEGORIES.md](CATEGORIES.md), applying the detection rules there. Two checks need a command:
+   - Stale paths: for the temp or scratchpad paths you saw, run `for p in <path> <path>; do [ -e "$p" ] || echo "gone: $p"; done`.
+   - One-off pile-up: count exact `Bash(...)` rules by first word:
+     `jq -r '.permissions.allow // [] | to_entries[] | select(.value | startswith("Bash(") and (contains("*") | not) and (length > 65 or test("&&|;|\\||<<|\n"))) | "allow:\(.key)  \(.value[5:] | split(" ")[0])"' <file> | <mask>`
+   Drop obvious false positives (a rule that mentions `token` as a word, or a long build target masked by the opaque-string pattern) and say which you dropped and why.
 4. **Present the report** grouped by category, most dangerous first:
    1. Credentials in rules
    2. Executes from a world-writable directory
@@ -53,10 +68,12 @@ It needs only the Python standard library. Below, `$d` is that directory.
 
    For each group give the ids, masked rules and a one-line reason. End with totals: rules per file, flagged per category.
 5. **Ask what to remove.** Offer sensible batches ("all credential rules", "all stale temp paths") and let the user strike individual ids. Wait for an explicit answer.
-6. **Remove.** `python3 "$d/scan_settings.py" remove <file> allow:117 allow:203 ...`. The script re-reads the file, drops exactly those entries, writes it back with 2-space indentation and re-parses it. If the user's file used different formatting, say that the diff will show whitespace changes.
-7. **Validate.** Re-run `scan` on the file and confirm it parses and the removed ids are gone. If anything fails, restore from the backup and stop.
+6. **Remove.** First re-print the chosen entries to confirm the ids still point at them: `jq -r '.permissions.allow[117,203]' <file> | <mask>`. Then write a copy beside the original (the `cp -p` keeps its permissions), validate it, and move it over:
+   `cp -p <file> <file>.tmp-audit && jq 'del(.permissions.allow[117,203], .permissions.additionalDirectories[0])' <file> > <file>.tmp-audit && jq empty <file>.tmp-audit && mv <file>.tmp-audit <file>`
+   Put every id for one file in a single `del(...)`, so earlier deletions do not shift later indexes. `jq` writes 2-space indentation: if the user's file used different formatting, say that the diff will show whitespace changes.
+7. **Validate.** Run `jq empty <file>` and the counts command again: each list must have shrunk by exactly the number removed. Re-list (step 2) to confirm the removed rules are gone. If anything is off, restore from the backup and stop.
 8. **Rotate.** If any credential rule was found, say plainly: **deleting the rule does not un-leak the secret.** It sat in plaintext on disk, possibly in backups, and possibly in session transcripts under `~/.claude/projects/`. Every such credential must be rotated at its source (new password, revoked token). List which services the user needs to rotate, by kind ("a database password", "an API token for the deploy service"), not by value.
-9. **Check git.** If a flagged rule lived in a committed `.claude/settings.json`, run `git log -p --follow -- .claude/settings.json` piped through the scanner's `mask` mode (`... | python3 "$d/scan_settings.py" mask`) to see whether it was ever pushed. If it was, rotation is mandatory and history rewriting is the user's decision.
+9. **Check git.** If a flagged rule lived in a committed `.claude/settings.json`, run `git log -p --follow -- .claude/settings.json | <mask>` to see whether it was ever committed and pushed. If it was, rotation is mandatory and history rewriting is the user's decision.
 
 ## Optional: consolidation proposal
 

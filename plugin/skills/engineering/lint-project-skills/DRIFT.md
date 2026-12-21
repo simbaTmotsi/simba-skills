@@ -24,16 +24,21 @@ Confirm the upstream URL with the user, then clone it once into a scratch direct
 git clone --quiet <upstream-url> <scratch>/upstream
 ```
 
-Then, for each copied skill:
+Check it is not shallow: `git -C <scratch>/upstream rev-parse --is-shallow-repository` must print `false` (otherwise run `git -C <scratch>/upstream fetch --unshallow`).
 
-```bash
-"$d/classify_copy.sh" .claude/skills/<name> <scratch>/upstream <path/of/skill/in/upstream>
-```
+Below, `<local>` is the copied skill folder (for example `.claude/skills/<name>`) and `<up-path>` is the skill's current folder inside upstream. All commands are read-only. For each file `<rel>` under `<local>` (Glob `<local>/**`):
 
-The script hashes each local file with `git hash-object` and looks for that blob in the upstream file's history (following renames). It prints a verdict per file and an overall verdict. For a stale copy it names the newest upstream commit whose version matches, so you can say how far behind it is. For a locally edited file it prints `git diff --no-index` against upstream's latest.
+1. Hash the local file: `git hash-object <local>/<rel>`
+2. Get upstream's latest blob for it: `git -C <scratch>/upstream rev-parse -q --verify HEAD:<up-path>/<rel>`
+3. If the two hashes are equal, the file is **current**.
+4. Otherwise, search all upstream history for the local blob: `git -C <scratch>/upstream log --all --format='%h %cs %s' --find-object=<local-hash>`. This lists every commit that added or removed that exact content, at any path, so renames and moves are covered.
+   - Any output: the file is **stale**. The newest commit listed is where upstream moved on from this version; report its date as "behind since".
+   - No output: the file is **edited**. If step 2 found a blob, show the change with `git -C <scratch>/upstream show HEAD:<up-path>/<rel> | git diff --no-index --stat -- - <local>/<rel>` (drop `--stat` for the full diff). If step 2 found nothing and `git -C <scratch>/upstream log -1 --format=%h -- <up-path>/<rel>` is also empty, the file is **local-only**, which also counts as edited.
 
-If the skill moved inside the upstream repo, pass its current upstream path; the script follows renames backwards.
+Then list upstream's files with `git -C <scratch>/upstream ls-tree -r --name-only HEAD -- <up-path>/` and compare with the local list. A file upstream has that the copy lacks means the copy is behind.
+
+Overall verdict for the skill: **locally edited** if any file is edited or local-only; else **stale copy** if any file is stale or missing locally; else **current**.
 
 ## Reporting
 
-One row per copied skill: name, verdict, how far behind (date of matching upstream commit), and for locally edited copies a one-line summary of what the local edit changed. Do not paste whole diffs into the table; offer them on request.
+One row per copied skill: name, verdict, how far behind (the "behind since" date), and for locally edited copies a one-line summary of what the local edit changed. Do not paste whole diffs into the table; offer them on request.

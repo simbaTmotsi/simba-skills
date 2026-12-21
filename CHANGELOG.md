@@ -1,5 +1,13 @@
 # Changelog
 
+## 0.3.0 (2026-12-21)
+
+- **Skills ship no scripts.** The plugin directory counts scripts that a skill extracts and runs as local code, which only Verified publishers may ship, even when stored as Markdown. The seven helper scripts are gone:
+  - **audit-claude-settings** scans and edits settings with short `jq` and `sed` commands, still masking secrets and removing rules by id.
+  - **lint-project-skills** applies its checks with the agent's own tools, and classifies drifted copies with a few `git` commands.
+  - **server-maintenance** is now a runbook. It inspects the server read-only and gives you the backup, restore test, disk alert and Docker cleanup commands and crontab lines to install yourself.
+- `scripts/check.py` refuses `scripts/` folders in skills and any step that extracts code or makes it executable.
+
 ## 0.2.1 (2026-12-10)
 
 - **report-skill-failure** no longer contacts GitHub. It stopped fetching upstream files and posting through `gh`: it writes the draft, and you check for duplicates and post it yourself. This follows the directory rule against pulling instructions from external sources.

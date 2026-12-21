@@ -16,23 +16,15 @@ Ask which to lint if it is not obvious; default to all that exist:
 
 Plugin skills are namespaced (`plugin-name:skill-name`), so they cannot collide with these; leave installed plugins alone.
 
-## Helper scripts
+## How the checks run
 
-The scanner and the drift classifier ship as Markdown in [scripts/](scripts/), because the plugin directory does not accept executable files. Before step 1, extract them from this skill's folder into a directory only the user can write (never `/tmp`). Extract with `awk`, which copies exactly the lines between the two fence lines; never retype the code.
-
-```bash
-d=~/.cache/simba-skills/lint-project-skills; mkdir -p "$d" && chmod 700 "$d"
-awk '/^````/{f=!f; next} f' scripts/lint_skills.py.md > "$d/lint_skills.py"
-awk '/^````/{f=!f; next} f' scripts/classify_copy.sh.md > "$d/classify_copy.sh" && chmod 700 "$d/classify_copy.sh"
-```
-
-Both need only the Python standard library and git. Below, `$d` is that directory.
+Apply each check yourself with your file tools (Glob, Read, Grep) and short read-only shell commands, following [CHECKS.md](CHECKS.md), which lists every check with its exact rule or search pattern. For copied skills, [DRIFT.md](DRIFT.md) gives the git commands per file.
 
 ## Procedure
 
-1. **Run the scanner.** `python3 "$d/lint_skills.py" [root...]`. With no arguments it scans the default roots above from the current directory. It prints a markdown table of findings.
-2. **Review risky-skill hits by reading them.** The scanner flags skills whose body mentions deploying, production, deleting data, pushing, publishing or sending messages. Read each flagged `SKILL.md` and keep only the ones that really perform such an action. A skill that merely *explains* deploys is not risky.
-3. **Check for copied upstream skills.** For each skill that looks copied (see [DRIFT.md](DRIFT.md) for the signs), classify it with `"$d/classify_copy.sh"` as **current**, **stale copy** or **locally edited**. Ask the user for the upstream repo URL if you cannot tell. Skip symlinked skills that point into an upstream checkout: those are installs, not copies.
+1. **Scan.** For each root in scope, list its entries (Glob `<root>/*` and `<root>/*/SKILL.md`; `ls -la <root>` shows symlinks and wrong-case files) and run every check in [CHECKS.md](CHECKS.md) in order. Record each finding as severity, path, check, problem, fix.
+2. **Review risky-skill hits by reading them.** The pattern search in CHECKS.md only finds skills whose body mentions deploying, production, deleting data, pushing, publishing or sending messages. Read each hit and keep only the skills that really perform such an action. A skill that merely *explains* deploys is not risky.
+3. **Check for copied upstream skills.** For each skill that looks copied (see [DRIFT.md](DRIFT.md) for the signs), classify it as **current**, **stale copy** or **locally edited** with the commands in DRIFT.md. Ask the user for the upstream repo URL if you cannot tell. Skip symlinked skills that point into an upstream checkout: those are installs, not copies.
 4. **Report** one table, most serious first:
 
    | Severity | Path | Problem | Suggested fix |
@@ -41,7 +33,7 @@ Both need only the Python standard library and git. Below, `$d` is that director
    Order: will not load, risky without guard, name collision, stale copy, locally edited copy, metadata nits. Under the table, give counts per problem type. See [CHECKS.md](CHECKS.md) for each check's wording and fix.
 5. **Ask which fixes to apply.** Offer them in batches by type. Wait for an explicit yes.
 6. **Apply only the approved fixes**, in the way [CHECKS.md](CHECKS.md) describes for each. Use `git mv` inside a git repo so history follows the file. Never delete a skill; if one should go, move it aside and say where.
-7. **Re-run the scanner** and show that the fixed findings are gone.
+7. **Re-scan** the touched roots and show that the fixed findings are gone.
 
 ## Checks at a glance
 

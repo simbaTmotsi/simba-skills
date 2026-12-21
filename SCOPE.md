@@ -22,7 +22,7 @@ Every change must keep these promises:
 
 - **Nothing destructive or outward-facing happens without asking.** Deploying, deleting, pushing, sending, installing scheduled jobs and changing settings always ask first, and live in user-invoked skills.
 - **No hidden behaviour.** No invisible characters, encoded payloads, or instructions that tell the agent to ignore the user, skip permission checks or hide what it does.
-- **No surprise network calls.** Scripts contact only addresses the user supplies, and never download and run code.
+- **No shipped code.** Skills describe commands; they never ship, extract or install scripts. Commands contact only addresses the user supplies, and never download and run code.
 - **No secrets or private details.** No real hostnames, IPs, paths, names, passwords or tokens. Use placeholders.
 - **Secrets stay masked.** Anything that reads settings, env files or logs shows secret values masked.
 

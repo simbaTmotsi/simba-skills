@@ -32,7 +32,7 @@ There are two kinds of skill:
 | `lint-project-skills` | Finds skills that silently never load, risky skills that the agent could trigger by itself, and copied skills that have gone out of date. | Automatic |
 | `report-skill-failure` | When one of [Matt Pocock's skills](https://github.com/mattpocock/skills) misbehaves, drafts a bug report in the format that repo accepts, for you to post yourself. | Automatic |
 | `safe-deploy` | Deploys to production step by step: checks, shows you the plan, backs up the database, deploys, verifies, and writes down how to roll back. | You type it |
-| `server-maintenance` | Sets up nightly database backups (with a restore test), disk-space alerts, Docker cleanup, and a security review for your server. | You type it |
+| `server-maintenance` | Walks you through nightly database backups (with a restore test), disk-space alerts, Docker cleanup, and a security review for your server, giving you the commands to install. | You type it |
 | `audit-claude-settings` | Scans your Claude Code permission settings for passwords, tokens and risky rules that piled up, and removes the ones you approve. | You type it |
 
 ## Examples
@@ -81,13 +81,13 @@ simba-skills has no server and collects nothing. Everything runs on your machine
 
 **Reads and stores (on your machine only)**
 
-- `server-maintenance` backs up your Postgres databases. The backups are full copies, so they contain whatever your databases hold, including any personal data of your users. They are written only to a folder on your server that you choose, and old ones are deleted on the schedule you set.
+- `server-maintenance` gives you the commands to back up your Postgres databases. The backups are full copies, so they contain whatever your databases hold, including any personal data of your users. They are written only to a folder on your server that you choose, and old ones are deleted on the schedule you set. You install and run these commands yourself.
 - `report-skill-failure` reads your agent session transcripts to describe what went wrong, and saves a redacted draft to `~/.claude/skill-failure-reports/`.
 - `audit-claude-settings`, `lint-project-skills`, `safe-deploy` and `production-safe-loops` read your settings, project files, env files and logs to do their checks. Secret values are masked in anything they show.
 
 **Sends off your machine (only when you set it up or approve it)**
 
-- **Alerts to a notification service you choose.** `server-maintenance` can send short alerts (disk nearly full, backup failed) to an [ntfy](https://ntfy.sh)-compatible URL, only if you set `NTFY_URL`. An alert contains the server's hostname plus either its disk usage and the names of its largest container logs, or the names of the database containers whose backup failed. Never database contents.
+- **Alerts to a notification service you choose.** The `server-maintenance` commands can send short alerts (disk nearly full, backup failed) to an [ntfy](https://ntfy.sh)-compatible URL, only if you set `NTFY_URL`. An alert contains the server's hostname plus either its disk usage and the names of its largest container logs, or the names of the database containers whose backup failed. Never database contents.
 - **GitHub issues.** `report-skill-failure` never contacts GitHub. You post its redacted draft yourself.
 
 Nothing else leaves your machine. No analytics, no telemetry. Full details: [Privacy policy](./PRIVACY.md).
