@@ -2,7 +2,7 @@
 
 Each job below lists what it must do, the safety rules it must keep, and the individual commands and crontab lines for the user to run or install. The agent fills in the placeholders from the survey and hands the result to the user. The agent never writes these to a file, never makes anything executable and never edits the crontab itself.
 
-Placeholders: `<db-container>` (a Postgres container name), `<backup-dir>` (for example a `backups/postgres` folder the user owns), `<log-dir>`, `<keep+1>` (the number of dumps to keep, plus one), `<ntfy-url>` (optional, the user's own ntfy topic URL).
+Placeholders: `<db-container>` (a Postgres container name), `<backup-dir>` (for example a `backups/postgres` folder the user owns), `<log-dir>`, `<keep+1>` (the number of dumps to keep, plus one).
 
 Cron runs lines with `/bin/sh`, and in a crontab every `%` must be written as `\%`. When the user tests a line by hand in a shell, they type the same command with plain `%`.
 
@@ -54,7 +54,6 @@ Dump and verify, at a quiet time:
 30 2 * * * umask 077; f=<backup-dir>/<db-container>/<db-container>-$(date +\%Y\%m\%d-\%H\%M\%S).sql.gz; docker exec <db-container> sh -c 'PGPASSWORD="${POSTGRES_PASSWORD:-}" pg_dumpall -U "${POSTGRES_USER:-postgres}" -w' 2>>"<log-dir>/pg-backup.log" | gzip > "$f.partial" && gzip -t "$f.partial" && gzip -dc "$f.partial" | tail -n 5 | grep -q 'cluster dump complete' && mv "$f.partial" "$f" || { rm -f "$f.partial"; logger -t pg-backup "backup FAILED for <db-container>"; }
 ```
 
-Optional failure alert: inside the braces, after the `logger` call, add `curl -fsS -d "backup FAILED for <db-container> on $(hostname)" <ntfy-url> >/dev/null;`.
 
 Prune, late enough that the dump has finished. It runs only when a verified dump from the last 24 hours exists, and it never sees `.partial` files:
 
@@ -92,7 +91,6 @@ Repeat `pg_isready` until it reports `accepting connections` before loading. Run
 ### Requirements
 
 - Silent below the threshold (default 80%); above it, log a timestamped warning.
-- Optional push alert to the user's own ntfy topic; a failed push must not break the job.
 - One check per mount point that matters (`/`, a data disk, the backup disk).
 
 ### Crontab line (user installs, one per mount)
@@ -101,7 +99,6 @@ Repeat `pg_isready` until it reports `accepting connections` before loading. Run
 0 * * * * use=$(df --output=pcent / | tail -1 | tr -dc 0-9); [ "$use" -ge 80 ] && echo "$(date '+\%F \%T') DISK WARNING on $(hostname): / is ${use}\% full" >> <log-dir>/disk-alert.log
 ```
 
-Optional push: append `&& curl -fsS -H "Title: $(hostname) disk ${use}\%" -d "/ is ${use}\% full" <ntfy-url> >/dev/null`.
 
 To test, the user installs it once with the threshold set to `1`, waits for the next hour (or runs the line by hand with plain `%`), sees the warning arrive, then sets it back.
 

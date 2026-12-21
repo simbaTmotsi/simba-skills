@@ -21,7 +21,7 @@ One problem per issue. Several failures from one session are several drafts, or 
 
 ## 2. Check it is not already fixed or filed
 
-- Ask the user to update their install (in Claude Code, `claude plugin update`) and say whether the failure still happens. If the updated `SKILL.md` already covers it, there is nothing to file.
+- Ask the user whether their copy of the skill is the latest version, and whether the failure still happens on it. If the updated `SKILL.md` already covers it, there is nothing to file.
 - Give the user a search link for existing issues, `https://github.com/mattpocock/skills/issues?q=<skill>+<key+words>`, and ask them to check it. If one exists, they can add the new repro as a comment instead.
 
 ## 3. Gather the facts

@@ -22,7 +22,7 @@ Each file may hold `permissions.allow`, `permissions.ask`, `permissions.deny` an
 
 ## Tools
 
-Everything below is done with `jq` and `sed`, one ordinary command at a time. Check `jq --version` first. If `jq` is missing, ask the user to install it (their package manager's `jq` package) before going on. Without it you may still list rules with `grep -n '"' <file>` piped through the mask below, but do not edit the file: removal waits for `jq`.
+Everything below is done with `jq` and `sed`, one ordinary command at a time. Check `jq --version` first. This skill needs `jq`. If it is missing, tell the user and stop before any edit. Without it you may still list rules with `grep -n '"' <file>` piped through the mask below, but do not edit the file: removal waits for `jq`.
 
 **The mask.** Every command that prints rule text ends with this `sed` filter (one command, split over lines for reading). It replaces each secret-shaped value with `<masked>`, using the patterns described in [CATEGORIES.md](CATEGORIES.md):
 

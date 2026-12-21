@@ -27,7 +27,7 @@ Look for existing backup, alert or cleanup jobs before proposing new ones. If so
 
 ## 2. Agree on locations
 
-Agree with the user on a backup directory and a log directory. Prefer a backup location on a different disk from Docker's data; if there is only one disk, say so and recommend an off-host copy. Ask for an ntfy topic URL only if the user wants push alerts; never invent one.
+Agree with the user on a backup directory and a log directory. Prefer a backup location on a different disk from Docker's data; if there is only one disk, say so and recommend an off-host copy. Alerts go to the system log, which the user can forward with whatever alerting they already run.
 
 ## 3. Postgres backups
 
@@ -47,7 +47,7 @@ Read section 2 of the reference file. Give the user the commands, filled in with
 
 ## 5. Disk alert
 
-Read section 3 of the reference file. Give the user one crontab line per mount that matters, and the optional ntfy addition if they want it. Walk them through the low-threshold test so they see an alert arrive.
+Read section 3 of the reference file. Give the user one crontab line per mount that matters. Walk them through the low-threshold test so they see an alert arrive in the system log.
 
 ## 6. Weekly Docker cleanup
 

@@ -1,5 +1,14 @@
 # Changelog
 
+## 0.3.1 (2026-12-21)
+
+Wording changes for the plugin directory's automatic policy check. No skill contacts a network or asks you to install anything.
+
+- **server-maintenance**: the optional ntfy push alerts are gone. Failures and disk warnings go to the system log.
+- **lint-project-skills**: drift checks use a full upstream checkout that you provide, instead of cloning one.
+- **audit-claude-settings**: says it needs `jq` and stops if it is missing, instead of asking you to install it.
+- **report-skill-failure**: asks whether your copy of the skill is the latest, without naming an update command.
+
 ## 0.3.0 (2026-12-21)
 
 - **Skills ship no scripts.** The plugin directory counts scripts that a skill extracts and runs as local code, which only Verified publishers may ship, even when stored as Markdown. The seven helper scripts are gone:
